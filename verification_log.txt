@@ -1,0 +1,177 @@
+==============================================================================
+V1  Naive arm at K = 1 look
+Pass condition: empirical rejection rate approx alpha = 0.05, within MC error
+  n=  260  emp. rejection rate = 0.0459 +/- 0.0021   (exact realized level at this n = 0.0469, conservative by discreteness)
+  -> PASS (<= alpha within MC error; exact tests are conservative, not anti-conservative)
+  n= 1040  emp. rejection rate = 0.0435 +/- 0.0020   (exact realized level at this n = 0.0440, conservative by discreteness)
+  -> PASS (<= alpha within MC error; exact tests are conservative, not anti-conservative)
+V1 overall: PASS
+==============================================================================
+V2  e-arm ever-crossing rate (Ville)
+Pass condition: P(sup_t W_t >= 20) <= 0.05 within MC error, at every K
+  5_per_week   lambda=0.1  ever-cross rate = 0.0122 +/- 0.0011  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(65, 0.0), (130, 0.0018), (195, 0.0059), (260, 0.0122)]
+  5_per_week   lambda=0.2  ever-cross rate = 0.0377 +/- 0.0019  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(65, 0.0082), (130, 0.0234), (195, 0.033), (260, 0.0377)]
+  5_per_week   lambda=0.4  ever-cross rate = 0.0414 +/- 0.0020  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(65, 0.0362), (130, 0.0406), (195, 0.0414), (260, 0.0414)]
+  20_per_week  lambda=0.1  ever-cross rate = 0.0437 +/- 0.0020  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(260, 0.0105), (520, 0.0303), (780, 0.0392), (1040, 0.0437)]
+  20_per_week  lambda=0.2  ever-cross rate = 0.0463 +/- 0.0021  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(260, 0.0389), (520, 0.0457), (780, 0.0462), (1040, 0.0463)]
+  20_per_week  lambda=0.4  ever-cross rate = 0.0399 +/- 0.0020  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(260, 0.0398), (520, 0.0399), (780, 0.0399), (1040, 0.0399)]
+V2 overall: PASS
+==============================================================================
+V2-mix  Mixture ever-crossing rate (Ville)
+Pass condition: P(sup_t W_t^mix >= 20) <= 0.05 within MC error (3 SE), both panels
+Note (spec section 10.2): a passing V2-mix is NOT proof by itself -- the review
+exhibited bug classes whose true crossing rate hides inside the MC tolerance. The
+structural guards (V5, V9) plus V10 carry the real weight; this check reports the
+measured rate the arm exists to support. Sanity expectation (not a pass condition):
+the rate should land in the neighbourhood of its components' (roughly 1% to 5%).
+  5_per_week   mix(0.1,0.2,0.4)  ever-cross rate = 0.0305 +/- 0.0017  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(65, 0.0153), (130, 0.0216), (195, 0.027), (260, 0.0305)]
+  20_per_week  mix(0.1,0.2,0.4)  ever-cross rate = 0.0420 +/- 0.0020  -> PASS (Ville bound: <= 0.05)
+      flatness trace (cum. horizon -> rate): [(260, 0.0311), (520, 0.0378), (780, 0.0405), (1040, 0.042)]
+V2-mix overall: PASS
+==============================================================================
+V3  Per-step factor expectation + no upward drift
+(a) analytic: E[1 + lambda(2x-1)] at theta=1/2, checked by hand
+    lambda=0.1: E[factor] = 1 + 0.1*(2*0.5-1) = 1.000000  -> PASS
+    lambda=0.2: E[factor] = 1 + 0.2*(2*0.5-1) = 1.000000  -> PASS
+    lambda=0.4: E[factor] = 1 + 0.4*(2*0.5-1) = 1.000000  -> PASS
+(b) sample mean W_t approx 1 at SMALL t (not large t -- see note in three-day-plan.md 1.4)
+    5_per_week   lambda=0.1: mean W_t at t=1,5,20,50 = [0.9988, 1.0003, 0.9991, 1.0062]
+    5_per_week   lambda=0.2: mean W_t at t=1,5,20,50 = [0.9975, 1.0005, 0.9936, 1.0084]
+    5_per_week   lambda=0.4: mean W_t at t=1,5,20,50 = [0.995, 0.9999, 0.9627, 1.0143]
+    20_per_week  lambda=0.1: mean W_t at t=1,5,20,50 = [1.002, 1.0034, 1.0006, 0.9971]
+    20_per_week  lambda=0.2: mean W_t at t=1,5,20,50 = [1.004, 1.0062, 1.0009, 0.9939]
+    20_per_week  lambda=0.4: mean W_t at t=1,5,20,50 = [1.008, 1.0095, 1.0058, 1.0561]
+(c) no upward drift anywhere: sample mean must not be PERSISTENTLY > 1 as t grows
+    5_per_week   lambda=0.1: mean W_t at checkpoints [32, 65, 130, 195, 260] = [1.0037, 1.0076, 1.0057, 1.0098, 0.9779]  -> PASS (decaying/bounded, expected under right-skew)
+    5_per_week   lambda=0.2: mean W_t at checkpoints [32, 65, 130, 195, 260] = [1.0024, 1.0128, 1.0844, 1.0069, 0.6831]  -> PASS (decaying/bounded, expected under right-skew)
+    5_per_week   lambda=0.4: mean W_t at checkpoints [32, 65, 130, 195, 260] = [0.9457, 0.8233, 0.7168, 0.0552, 0.0017]  -> PASS (decaying/bounded, expected under right-skew)
+    20_per_week  lambda=0.1: mean W_t at checkpoints [130, 260, 520, 780, 1040] = [1.017, 0.9732, 1.2238, 0.8479, 0.5974]  -> PASS (decaying/bounded, expected under right-skew)
+    20_per_week  lambda=0.2: mean W_t at checkpoints [130, 260, 520, 780, 1040] = [1.134, 0.6856, 1.9233, 0.044, 0.0018]  -> PASS (decaying/bounded, expected under right-skew)
+    20_per_week  lambda=0.4: mean W_t at checkpoints [130, 260, 520, 780, 1040] = [1.0935, 0.0043, 0.0, 0.0, 0.0]  -> PASS (decaying/bounded, expected under right-skew)
+V3 overall: PASS
+==============================================================================
+V3-mix  Martingale property of the mixture (checked on W^mix directly)
+(a) analytic, by hand: E[W_t^mix] = sum_k w_k E[W_t^(k)] = sum_k w_k * 1 = 1 at
+    theta = 1/2, by linearity of expectation from the components (each component's
+    E[W_t^(k)] = 1 is V3(a) above; full derivation in mixture_wealth() docstring).
+    weights sum to 1.000000000000 -> E[W_t^mix] = 1 exactly -> PASS
+(b) empirical: sample mean of W_t^mix approx 1 at small t (t <= 50; band 0.15, the
+    same band V3(b) uses for the components -- averaging can only reduce the skew)
+    5_per_week   mix: mean W_t^mix at t=[1, 5, 20, 50] = [0.9971, 1.0002, 0.9852, 1.0096]
+    20_per_week  mix: mean W_t^mix at t=[1, 5, 20, 50] = [1.0047, 1.0063, 1.0024, 1.0157]
+(c) no persistent upward drift anywhere: sample mean must not be PERSISTENTLY > 1 as
+    t grows. Do NOT gate on mean approx 1 at LARGE t: right-skew makes the MC sample
+    mean collapse toward 0 at large t*lambda^2 even though E[W_t] = 1 exactly -- the
+    mixture inherits this from its lambda=0.4 component especially (see disclosure.md).
+    Persistent sample mean > 1 at growing t is the failure signature.
+    5_per_week   mix: mean W_t^mix at checkpoints [32, 65, 130, 195, 260] = [0.984, 0.9479, 0.9356, 0.6907, 0.5542]  -> PASS (decaying/bounded, expected under right-skew)
+    20_per_week  mix: mean W_t^mix at checkpoints [130, 260, 520, 780, 1040] = [1.0815, 0.5544, 1.049, 0.2973, 0.1997]  -> PASS (decaying/bounded, expected under right-skew)
+V3-mix overall: PASS
+==============================================================================
+V4  Filtration construction
+Pass condition: len(x) == number of resolved discordant pairs; no concordant pair enters x
+  5_per_week  : len(x)=260 == T=260 -> True; values subset of {0,1} (discordant-pair outcomes only) -> True
+    first 20 indices: [0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0]
+  20_per_week : len(x)=1040 == T=1040 -> True; values subset of {0,1} (discordant-pair outcomes only) -> True
+    first 20 indices: [0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0]
+  Note: this simulation generates the discordant-pair stream directly (idealised null),
+  so 'no concordant pair enters x' holds by construction. The paper's own concordant-pair
+  pre-empt paragraph is a design claim about the real construction, not a simulation output.
+V4 overall: PASS
+==============================================================================
+V5  Lambda predictability
+Pass condition: lambda function takes only x[:i], never x[i:]
+  lambda is a FIXED CONSTANT in this build (three-day-plan.md 1.1: 'a simple, explicit,
+  predictable lambda' -- a constant is trivially a function of x[:i] only, since it does
+  not read x at all). Structural check: eprocess_log_wealth() computes factor_i from x_i
+  and the constant lam alone; no future index is referenced anywhere in the cumsum.
+V5 overall: PASS (by construction, constant lambda)
+==============================================================================
+V6  Sidedness parity
+Pass condition: both arms one-sided, same alpha, same direction
+  Naive arm: stats.binom.sf one-sided (H1: theta > 1/2, degradation direction), alpha=0.05
+  E-arm: lambda > 0 only (bets exclusively on x=1 / degradation direction), threshold 1/alpha=20
+  Mixture arm: convex combination (all weights > 0) of the three fixed-lambda processes
+  above, so one-sided in the same direction by construction; same alpha, same threshold.
+V6 overall: PASS
+==============================================================================
+V7  Naive-arm per-look calibration + e-arm uniform boundedness
+Redesigned 25 Aug after independent adversarial review: the original 'non-decreasing'
+checks (both arms) were VACUOUS -- the ever-reject/ever-cross recordings are monotone by
+construction, so those conditions could not fail on any data. Prior versions preserved in
+sim/disclosure.md. The replacement below is falsifiable.
+V7a (substantive): at EVERY look k, the marginal rejection rate of the exact test equals
+its exact realized level within 5 MC standard errors. Validates all 104 look-tests, not
+only K=1; a wrong critical value or indexing bug at any look fails this.
+  5_per_week  : max |z| over 52 looks = 2.38 (pass bar 5.0)
+  20_per_week : max |z| over 52 looks = 1.38 (pass bar 5.0)
+  V7a worst deviation overall: z=2.38 at 5_per_week, k=20 -> PASS
+V7b (consistency corollary, NOT independent evidence): e-arm cumulative crossing rate
+bounded by alpha at every checkpoint. Given monotone ever-crossing this is logically
+entailed by V2, so it is printed as a consistency readout and not counted as an extra
+substantive check.
+  5_per_week   lambda=0.1: bounded at every horizon -> True: [(65, 0.0), (130, 0.0018), (195, 0.0059), (260, 0.0122)]
+  5_per_week   lambda=0.2: bounded at every horizon -> True: [(65, 0.0082), (130, 0.0234), (195, 0.033), (260, 0.0377)]
+  5_per_week   lambda=0.4: bounded at every horizon -> True: [(65, 0.0362), (130, 0.0406), (195, 0.0414), (260, 0.0414)]
+  5_per_week   mixture:    bounded at every horizon -> True, non-decreasing -> True: [(65, 0.0153), (130, 0.0216), (195, 0.027), (260, 0.0305)]
+  20_per_week  lambda=0.1: bounded at every horizon -> True: [(260, 0.0105), (520, 0.0303), (780, 0.0392), (1040, 0.0437)]
+  20_per_week  lambda=0.2: bounded at every horizon -> True: [(260, 0.0389), (520, 0.0457), (780, 0.0462), (1040, 0.0463)]
+  20_per_week  lambda=0.4: bounded at every horizon -> True: [(260, 0.0398), (520, 0.0399), (780, 0.0399), (1040, 0.0399)]
+  20_per_week  mixture:    bounded at every horizon -> True, non-decreasing -> True: [(260, 0.0311), (520, 0.0378), (780, 0.0405), (1040, 0.042)]
+V7 overall: PASS
+==============================================================================
+V8  Reproducibility
+Pass condition: same seed -> identical numbers, twice
+  Re-ran stream generation (5_per_week, seed=12345) twice: identical -> True
+V8 overall: PASS
+==============================================================================
+V9  Mixture: fixed weights, never a max (structural check + negative control)
+Structural: MIX_WEIGHTS and MIX_LAMBDAS are module-level constants, defined before
+any stream is generated, summing to 1; mixture_wealth() combines the components with
+those constants only and never selects among components conditional on their realised
+wealth. A max IS computed below, inside this check's own negative control, and
+nowhere else: the shipped mixture path in mixture_wealth() contains no max/argmax.
+  BEHAVIOURAL: mixture_wealth() vs independent cumprod recomputation on a 400x120 test array: max |deviation| = 5.969e-13 -> PASS (bar 1e-9)
+  NOT-A-MAX: W_mix <= max_k W^(k) everywhere -> True; strictly below in 100.0% of cells -> PASS (bar >99%)
+  UNIT EXPECTATION: sample mean W_1^mix = 0.995333 vs analytic 1.000000 (z = 0.40) -> PASS (bar |z| <= 5)
+  weights = (0.333333, 0.333333, 0.333333) over grid (0.1, 0.2, 0.4), sum = 1.000000000000 -> PASS
+Negative control -- INVALID COMPARATOR, DO NOT SHIP: ever-cross rate of
+max(W^(0.1), W^(0.2), W^(0.4)) >= 20 on the SAME null streams. The max of
+supermartingales is NOT a supermartingale; 'report whichever lambda crossed' is the
+post-hoc selection this literature exists to forbid. Printed here as a demonstration
+of why the max is forbidden; it must not enter the paper, the figure, or the CSV.
+  5_per_week   INVALID COMPARATOR max-over-lambda ever-cross = 0.0611   (valid mixture: 0.0305; alpha = 0.05) -- log-only negative control
+  20_per_week  INVALID COMPARATOR max-over-lambda ever-cross = 0.0850   (valid mixture: 0.0420; alpha = 0.05) -- log-only negative control
+V9 overall: PASS (structural; the negative control is a demonstration, not a pass condition)
+==============================================================================
+V10  Interior-null spot check (theta = 0.45)
+Why: independent review exhibited a bug class (e.g. an index-shift/future-peek in the
+bet) that is distributionally INVISIBLE at theta = 1/2 yet inflates false alarms on the
+interior of the composite null. A boundary-only suite cannot see it. This check runs the
+identical deployed pipeline at theta = 0.45 (own seed 54321) and requires every arm's
+rate to come out strictly BELOW its theta = 1/2 counterpart, as coupling monotonicity
+demands of the correct construction.
+  5_per_week   naive: 0.0479 vs boundary 0.2096 -> PASS
+  5_per_week   lambda=0.1: 0.0001 vs boundary 0.0122 -> PASS
+  5_per_week   lambda=0.2: 0.0019 vs boundary 0.0377 -> PASS
+  5_per_week   lambda=0.4: 0.0090 vs boundary 0.0414 -> PASS
+  5_per_week   mixture: 0.0035 vs boundary 0.0305 -> PASS
+  20_per_week  naive: 0.0210 vs boundary 0.2382 -> PASS
+  20_per_week  lambda=0.1: 0.0000 vs boundary 0.0437 -> PASS
+  20_per_week  lambda=0.2: 0.0019 vs boundary 0.0463 -> PASS
+  20_per_week  lambda=0.4: 0.0093 vs boundary 0.0399 -> PASS
+  20_per_week  mixture: 0.0037 vs boundary 0.0420 -> PASS
+V10 overall: PASS
+==============================================================================
+HEADLINE -- Figure A numbers (familywise false-alarm rate under H0, 52 weekly looks)
+  5_per_week: naive = 21.0% +/- 0.4pp   e-arm(lambda=0.1)=1.2%+/-0.1pp   e-arm(lambda=0.2)=3.8%+/-0.2pp   e-arm(lambda=0.4)=4.1%+/-0.2pp   mixture(0.1,0.2,0.4)=3.0%+/-0.2pp
+  20_per_week: naive = 23.8% +/- 0.4pp   e-arm(lambda=0.1)=4.4%+/-0.2pp   e-arm(lambda=0.2)=4.6%+/-0.2pp   e-arm(lambda=0.4)=4.0%+/-0.2pp   mixture(0.1,0.2,0.4)=4.2%+/-0.2pp
+==============================================================================
+ALL CHECKS: PASS

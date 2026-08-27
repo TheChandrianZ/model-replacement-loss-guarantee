@@ -1,0 +1,123 @@
+{
+  "seed": 12345,
+  "alpha": 0.05,
+  "threshold_1_over_alpha": 20.0,
+  "lambdas": [
+    0.1,
+    0.2,
+    0.4
+  ],
+  "n_sim": 10000,
+  "theta_null": 0.5,
+  "weeks": 52,
+  "rates_per_week": {
+    "5_per_week": 5,
+    "20_per_week": 20
+  },
+  "numpy_version": "2.4.4",
+  "scipy_version": "1.17.1",
+  "run_utc": "2026-08-25T14:47:03Z",
+  "mixture": {
+    "grid": [
+      0.1,
+      0.2,
+      0.4
+    ],
+    "weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "logw_clip": 27.631021115928547,
+    "rates": {
+      "5_per_week": {
+        "ever_cross_rate": 0.0305,
+        "mc_se": 0.001719585705918725
+      },
+      "20_per_week": {
+        "ever_cross_rate": 0.042,
+        "mc_se": 0.0020058913230780974
+      }
+    }
+  },
+  "checks": {
+    "V1_naive_one_look": true,
+    "V2_eprocess_ville_bound": true,
+    "V2mix_mixture_ville_bound": true,
+    "V3_martingale_property": true,
+    "V3mix_mixture_martingale": true,
+    "V4_filtration": true,
+    "V5_lambda_predictability": true,
+    "V6_sidedness_parity": true,
+    "V7a_perlook_calibration": true,
+    "V7b_earm_bounded_corollary_of_V2": true,
+    "V9_mixture_fixed_weights_no_max": true,
+    "V10_interior_null": true,
+    "V8_reproducibility": true,
+    "ALL_PASS": true
+  },
+  "v10_interior_null_rates": {
+    "5_per_week": {
+      "naive": 0.0479,
+      "e_lambda_0.1": 0.0001,
+      "e_lambda_0.2": 0.0019,
+      "e_lambda_0.4": 0.009,
+      "e_mixture": 0.0035
+    },
+    "20_per_week": {
+      "naive": 0.021,
+      "e_lambda_0.1": 0.0,
+      "e_lambda_0.2": 0.0019,
+      "e_lambda_0.4": 0.0093,
+      "e_mixture": 0.0037
+    }
+  },
+  "headline": {
+    "5_per_week": {
+      "T": 260,
+      "naive_ever_reject_rate": 0.2096,
+      "naive_mc_se": 0.004070231443050874,
+      "e_arm": {
+        "0.1": {
+          "ever_cross_rate": 0.0122,
+          "mc_se": 0.0010977777552856499
+        },
+        "0.2": {
+          "ever_cross_rate": 0.0377,
+          "mc_se": 0.0019046970887781605
+        },
+        "0.4": {
+          "ever_cross_rate": 0.0414,
+          "mc_se": 0.001992135537557623
+        }
+      },
+      "mixture": {
+        "ever_cross_rate": 0.0305,
+        "mc_se": 0.001719585705918725
+      }
+    },
+    "20_per_week": {
+      "T": 1040,
+      "naive_ever_reject_rate": 0.2382,
+      "naive_mc_se": 0.004259821123005049,
+      "e_arm": {
+        "0.1": {
+          "ever_cross_rate": 0.0437,
+          "mc_se": 0.002044267839594411
+        },
+        "0.2": {
+          "ever_cross_rate": 0.0463,
+          "mc_se": 0.00210134028657902
+        },
+        "0.4": {
+          "ever_cross_rate": 0.0399,
+          "mc_se": 0.001957242703396796
+        }
+      },
+      "mixture": {
+        "ever_cross_rate": 0.042,
+        "mc_se": 0.0020058913230780974
+      }
+    }
+  }
+}
