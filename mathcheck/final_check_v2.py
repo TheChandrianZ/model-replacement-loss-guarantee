@@ -50,6 +50,13 @@ lo,hi=rates(20,0.027)[0],rates(20,0.174)[0]
 chk('"between 13% and 44% across the six pairs"', abs(lo-.130)<.03 and abs(hi-.436)<.03, f"{lo:.3f} to {hi:.3f}")
 er=rates(20,order="run")[0]
 chk('"41% item-major against 5.4% run-major"', abs(ev-.406)<.025 and abs(er-.054)<.02, f"{ev:.3f} / {er:.3f}")
+# The derived multiple in the contributions bullet. It said "ninefold" for two days after the
+# numbers moved from the assumed rho=0.75 (0.778/0.087 = 8.9) to the measured one. Pin it.
+chk('"moves the rate sevenfold" (contribution bullet 3)', 6.5 <= ev/er <= 8.5, f"{ev:.3f}/{er:.3f} = {ev/er:.2f}x")
+# The 1/R reduction actually achieved by averaging R correlated runs is R/D, not 1/D.
+_D = 1 + 19*RHO
+chk('"a factor of five at $n_c=20$ rather than twenty"', 4.6 <= 20/_D <= 5.6,
+    f"R/D = 20/{_D:.3f} = {20/_D:.2f}x  (1/D = {1/_D:.3f} is the inflation, not the reduction)")
 pred=ALPHA**(1/(1+19*RHO))
 chk(r'"over-predicts ... by $+0.06$"', 0.03<pred-ev<0.09, f"pred {pred:.3f} - measured {ev:.3f} = {pred-ev:+.3f}")
 chk(r'"$1/[1+(n_c-1)\tilde\rho]$ ... a factor of four rather than twenty"',
@@ -86,6 +93,6 @@ chk('"0.051 at N=200, 0.111 at N=500, 0.077 at N=5,000, all at C=5"',
     all(abs(a-b)<.02 for (_,a),b in zip(ns,(.051,.111,.077))), str([(n,round(r,3)) for n,r in ns]))
 
 print(); print("="*74)
-print("VERDICT: STOP "+str(FAIL) if FAIL else "VERDICT: ALL_PASS (15 legs, every number in the submitted PDF)")
+print("VERDICT: STOP "+str(FAIL) if FAIL else "VERDICT: ALL_PASS (17 legs, every number in the submitted PDF)")
 print("="*74)
 raise SystemExit(1 if FAIL else 0)

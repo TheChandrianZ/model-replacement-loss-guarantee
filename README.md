@@ -7,7 +7,7 @@ No GPU, no API keys. Total runtime about fifteen minutes.
 
     python3 mathcheck/final_check_v2.py
 
-Fifteen legs, each keyed to a sentence in the paper that it licenses, each printing its
+Seventeen legs, each keyed to a sentence in the paper that it licenses, each printing its
 own tolerance. Exits non-zero on any failure. This is the single command that checks the
 paper. A sixteenth check was retired when Table 1 was folded into prose: it verified a
 row at rho = 0.75 that the paper no longer prints, so it licensed no sentence. It survives
