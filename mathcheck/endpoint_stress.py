@@ -1,7 +1,6 @@
-"""Stress test the claim 'the terminal e-value keeps its level'.
-Worry: at N=200 items the negative drift (N*R*0.5*log(1-lam^2)) has 4000 entries to
-accumulate over, which may be the only reason the endpoint looks fine. If so the claim
-is an artifact of one configuration and must not go in the paper as stated."""
+"""Stress test of the terminal-value result across items, bet size and R.
+The terminal-value result is reported as an operating point rather than a general fact
+because this sweep shows it moving across the neighbourhood."""
 import numpy as np
 from scipy import stats
 LAM, THRESH, CONC = 0.2, 20.0, 6.0

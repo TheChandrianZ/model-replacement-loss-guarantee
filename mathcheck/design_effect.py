@@ -1,4 +1,4 @@
-"""NEW IDEA, tested before anyone is asked to search for it.
+"""The design effect and the ruin-barrier exponent.
 
 Under the VALID null the log-factor has drift mu = (1/2)log(1-lam^2) and variance
 sigma^2 = (1/4)log^2((1+lam)/(1-lam)).  For Brownian motion with negative drift,

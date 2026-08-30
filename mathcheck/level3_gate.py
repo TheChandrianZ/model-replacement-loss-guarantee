@@ -1,8 +1,7 @@
 """LEVEL 3, RE-RUN IN THE SAME UNITS AS LEVELS 1 AND 2.
 
-The council's structural objection: as measured, Level 3 was a bias in a ledger, not a
-failure of the gate's guarantee, so 'three places a gate loses its guarantee' was not
-what the experiment showed. This puts it in false-alarm-rate units.
+Level 3 is measured in the same false-alarm-rate units as Levels 1 and 2, so the three
+are directly comparable.
 
 Setup. Incumbent and candidate are EXACTLY equivalent: both answer each item correctly
 with probability q, independently. The true null holds. But the incumbent's stored run
@@ -21,7 +20,7 @@ def stored_run(rng, N, q, C):
     runs = (rng.random((C, N)) < q).astype(np.int8)
     return runs[runs.sum(axis=1).argmax()]
 
-def gate_rate(N, q, C, n_sim=4000, lam=LAM, seed=2026):
+def gate_rate(N, q, C, n_sim=60000, lam=LAM, seed=2026):
     rng = np.random.default_rng(seed); ever = 0; px = []
     for _ in range(n_sim):
         inc = stored_run(rng, N, q, C)
@@ -57,7 +56,7 @@ for q in (0.50, 0.60, 0.70, 0.85, 0.95):
 
 print("\nControl: does the CONCURRENT design restore the guarantee?")
 print("(the incumbent is re-measured fresh at gate time, everything else identical)")
-def concurrent(N, q, C, n_sim=4000, lam=LAM, seed=2026):
+def concurrent(N, q, C, n_sim=60000, lam=LAM, seed=2026):
     rng = np.random.default_rng(seed); ever = 0
     for _ in range(n_sim):
         stored_run(rng, N, q, C)                       # selection still happened...

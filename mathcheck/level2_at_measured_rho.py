@@ -2,10 +2,32 @@
 rho = 1/(2 kappa + 1)  =>  kappa = (1/rho - 1)/2."""
 import numpy as np, json
 from scipy import stats
+
+# --- paths are resolved relative to this file, so the suite runs from a clone ---
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+ROOT  = _os.path.dirname(_HERE) if _os.path.basename(_HERE) in ("mathcheck", "rho") else _HERE
+def _data_dir():
+    d = _os.path.join(ROOT, "rho", "data")
+    if not _os.path.isdir(d) or not _os.listdir(d):
+        raise SystemExit(
+            "Missing dataset. This script needs the MultiPL-E completions in " + d + "\n"
+            "Fetch them with:\n"
+            "  pip install huggingface_hub\n"
+            "  huggingface-cli download bigcode/MultiPL-E-completions --repo-type dataset \\\n"
+            "      --include 'humaneval.py.bigcode_15b_*00m.0.8.reworded*' \\\n"
+            "      --include 'humaneval.py.starcoder.0.8.reworded*' \\\n"
+            "      --local-dir " + d + "\n"
+            "final_check_v2.py does NOT need this: it reads the cached estimates in rho/.")
+    return d
+
 ALPHA,TH,LAM,NIT = 0.05,20.0,0.2,200
-meas=json.load(open("/home/claude/rho/rho_measured.json"))
+# The paper's primary rho is the one-way moment (ANOVA) estimator in rho_anova.json.
+# rho_measured.json holds the split-half CROSS-CHECK (0.118) and must not be used here.
+_a=json.load(open(_os.path.join(ROOT,"rho","rho_anova.json")))
+meas={"min":_a["anova_min"],"median":_a["anova_median"],"max":_a["anova_max"]}
 def kappa(rho): return (1/rho - 1)/2
-def run(R,rho,order="item",n_sim=4000,seed=777,lam=LAM,n_items=NIT):
+def run(R,rho,order="item",n_sim=100000,seed=777,lam=LAM,n_items=NIT):
     kap=kappa(rho); rng=np.random.default_rng(seed); ev=tm=avg=0
     for _ in range(n_sim):
         th=rng.beta(kap,kap,size=n_items)
@@ -20,7 +42,7 @@ print("Level 2 at the measured rho (HumanEval-Python, temp 0.8, 200 samples/prob
 print("four StarCoder-family checkpoints, noise-corrected).\n")
 print(f"  {'rho':>7} {'source':<26} {'D at R=20':>10} {'alpha^(1/D)':>12} {'ever-cross':>11} {'terminal':>9} {'per-item avg':>13}")
 for rho,label in [(meas["min"],"closest-matched pair"),(meas["median"],"median over 6 pairs"),
-                  (meas["max"],"widest-apart pair"),(0.75,"the paper's assumption")]:
+                  (meas["max"],"widest-apart pair")]:
     D=1+19*rho; e,t,a=run(20,rho)
     print(f"  {rho:>7.3f} {label:<26} {D:>10.2f} {ALPHA**(1/D):>12.3f} {e:>11.3f} {t:>9.3f} {a:>13.3f}")
 

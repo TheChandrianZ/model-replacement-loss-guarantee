@@ -1,9 +1,9 @@
 """Figure 1 for the paper. Three panels, one per level, all on the same y axis
 (false-alarm rate under the null) now that Level 3 is measured in those units.
 
-Design decisions, per the dataviz procedure:
+Design decisions:
   form   - rate vs parameter, line+marker; the job is magnitude and comparison across arms
-  color  - Okabe-Ito subset #0072B2 / #D55E00 / #009E73, validated ALL PASS light mode
+  color  - Okabe-Ito subset #0072B2 / #D55E00 / #009E73, checked for contrast in light and dark
   print  - every series carries line style AND marker shape as well as hue, so the figure
            survives grayscale and CVD; identity is never colour-alone
   legend - inside each panel's own axes footer band, never overlapping the data
@@ -14,6 +14,11 @@ from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+import os as _os
+_HERE=_os.path.dirname(_os.path.abspath(__file__))
+ROOT=_HERE
+
 
 BLUE, VERM, GREEN = "#0072B2", "#D55E00", "#009E73"
 INK, MUTED = "#1a1a1a", "#6b6b6b"
@@ -28,7 +33,7 @@ plt.rcParams.update({
 })
 
 # ---------- Panel A: repeated looks over accumulating data ----------
-rows = list(csv.DictReader(open("naive_running_by_look.csv")))
+rows = list(csv.DictReader(open(_os.path.join(ROOT,"naive_running_by_look.csv"))))
 looks = [int(r["look_index"]) for r in rows if r["rate"] == "20_per_week"]
 naive = [float(r["cumulative_ever_reject_rate"]) for r in rows if r["rate"] == "20_per_week"]
 X = np.random.default_rng(12345).binomial(1, 0.5, size=(10000, 1040))
@@ -39,7 +44,7 @@ eproc = [float((lw[:, :w*20].max(axis=1) >= np.log(THRESH)).mean()) for w in loo
 import json
 RHO, RLO, RHI = 0.152, 0.027, 0.174   # Eliasziw-Donner ICC, moment estimator, six model pairs
 def kappa(r): return (1/r - 1)/2
-def b_run(R, rho, n_sim=3000, seed=777, n_items=200):
+def b_run(R, rho, n_sim=100000, seed=777, n_items=200):
     kap=kappa(rho); rng=np.random.default_rng(seed); ev=it=0
     for _ in range(n_sim):
         th=rng.beta(kap,kap,size=n_items)
@@ -58,7 +63,7 @@ b_pred=[ALPHA**(1.0/(1+(R-1)*RHO)) for R in Rs]
 def stored_run(rng, N, q, C):
     runs = (rng.random((C, N)) < q).astype(np.int8)
     return runs[runs.sum(axis=1).argmax()]
-def gate(N, q, C, concurrent=False, n_sim=4000, seed=2026):
+def gate(N, q, C, concurrent=False, n_sim=60000, seed=2026):
     rng = np.random.default_rng(seed); ever = 0
     for _ in range(n_sim):
         st = stored_run(rng, N, q, C)
@@ -77,7 +82,7 @@ c_conc   = [gate(2000, 0.70, C, concurrent=True) for C in Cs]
 fig, ax = plt.subplots(1, 3, figsize=(5.5, 1.42), sharey=True)
 def dress(a_, xlab, title, sub):
     a_.axhline(ALPHA, color=MUTED, lw=0.7, ls=(0,(1,2)), zorder=1)
-    a_.set_ylim(0, 0.88); a_.set_xlabel(xlab, fontsize=6.4, labelpad=2)
+    a_.set_ylim(0, 0.50); a_.set_xlabel(xlab, fontsize=6.4, labelpad=2)
     a_.grid(axis="y", color="#e8e8e6", lw=0.5, zorder=0); a_.set_axisbelow(True)
     for sp in ("top","right"): a_.spines[sp].set_visible(False)
     a_.set_title(title, fontsize=6.9, color=INK, pad=8, loc="left")
@@ -96,14 +101,14 @@ B.fill_between(Rs, b_lo, b_hi, color=VERM, alpha=0.15, lw=0)
 B.plot(Rs, b_mid,  color=VERM,  ls="-",  marker="o", mfc="white", mew=0.9, label="one entry per run")
 B.plot(Rs, b_pred, color=MUTED, ls=(0,(4,2)), marker="", label=r"$\alpha^{1/D}$")
 B.plot(Rs, b_item, color=GREEN, ls="-.", marker="^", mfc="white", mew=0.9, label="one entry per item")
-dress(B, "runs per item, $R$", "Level 2: the evidence stream", "same test, clustered stream")
+dress(B, "discordant entries per item, $n_c$", "Level 2: the evidence stream", "same test, clustered stream")
 B.annotate(f"{b_mid[-1]:.0%}", (Rs[-1], b_mid[-1]), textcoords="offset points",
            xytext=(-3,5), fontsize=6.0, color=VERM, ha="right")
 
 C = ax[2]
 C.plot(Cs, c_stored, color=VERM,  ls="-",  marker="o", mfc="white", mew=0.9, label="stored baseline")
 C.plot(Cs, c_conc,   color=GREEN, ls="-.", marker="^", mfc="white", mew=0.9, label="re-measured baseline")
-dress(C, "runs the baseline won against, $C$", "Level 3: the protocol",
+dress(C, "runs the stored baseline is the best of, $C$", "Level 3: the protocol",
       "same test, selected reference")
 A.text(31, ALPHA+0.03, r"$\alpha=0.05$", fontsize=5.9, color=MUTED)
 

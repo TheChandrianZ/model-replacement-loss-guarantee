@@ -2,10 +2,8 @@
 Experiment A: false-alarm inflation under the null.
 Naive repeated exact one-sided McNemar (binomial) vs the betting e-process.
 
-Built to spec in claude/three-day-plan.md PART 1 (this is the CURRENT, superseding
-spec -- claude/sim-spec-hybrid.md Experiments B and C are cut). No dependency on
-the confseq library: lambda is a fixed, explicit, predictable constant, so the
-wealth process is just a running product, implemented directly.
+No dependency on the confseq library: lambda is a fixed, explicit, predictable
+constant, so the wealth process is just a running product, implemented directly.
 
 Run: python3 experiment_a.py
 Everything is seeded and deterministic; re-running reproduces identical output
@@ -17,15 +15,13 @@ import time
 import numpy as np
 from scipy import stats
 
-# OUT_DIR repointed 25 Aug (mixture build session): was the absolute path of the
-# original sandbox ("/home/claude/sim"); now the script's own directory, so the
-# artifact runs anywhere. Environmental change only -- disclosed in disclosure.md.
+# Outputs are written beside this script, so the artifact runs from any directory.
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 SEED = 12345
 ALPHA = 0.05
 THRESHOLD = 1.0 / ALPHA  # 20
 LAMBDAS = [0.1, 0.2, 0.4]
-# --- Mixture arm (added 25 Aug per sim-spec-mixture.md; pre-registered, NOT adjustable) ---
+# --- Mixture arm (pre-registered, NOT adjustable) ---
 # Uniform average over the SAME fixed grid. Weights are fixed here at module level,
 # BEFORE any stream is generated (V9 structural requirement). Never a max over
 # lambda; never weights chosen after seeing which component is winning.
@@ -33,14 +29,14 @@ MIX_LAMBDAS = (0.1, 0.2, 0.4)
 MIX_WEIGHTS = (1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0)
 assert abs(sum(MIX_WEIGHTS) - 1.0) < 1e-12, "mixture weights must sum to 1"
 assert tuple(LAMBDAS) == MIX_LAMBDAS, "mixture grid must be the already-verified lambda grid"
-# Numerical guard only, NOT a statistical choice (disclosed in disclosure.md):
+# Numerical guard only, NOT a statistical choice:
 # component log-wealth is clipped at log(1e12) before exponentiating. The clip sits
 # ~10 orders of magnitude ABOVE the alarm threshold (20), so no threshold crossing
 # can be created or destroyed by it.
 LOGW_CLIP = float(np.log(1e12))
 RATES = {"5_per_week": 5, "20_per_week": 20}
 WEEKS = 52
-N_SIM = 10000
+N_SIM = 40000
 THETA_NULL = 0.5
 
 log_lines = []
@@ -108,7 +104,7 @@ def mixture_wealth(X):
     supermartingale starting at 1, so Ville applies unchanged:
     P(sup_t W_t^mix >= 20) <= 0.05.
 
-    Note (spec section 2): W^mix is NOT itself a product process -- there is no
+    Note: W^mix is NOT itself a product process -- there is no
     single per-step factor to check -- so V3-mix operates on W^mix directly.
     All components run on the same stream from index 1 (mixing processes started
     at different times would be a second route to the optional-starting abuse).
@@ -236,12 +232,12 @@ V2_PASS = all(v2_summary)
 log(f"V2 overall: {'PASS' if V2_PASS else 'FAIL'}")
 
 # ---------------------------------------------------------------------------
-# V2-mix -- mixture ever-crossing rate (Ville), added 25 Aug (sim-spec-mixture.md)
+# V2-mix -- mixture ever-crossing rate (Ville)
 # ---------------------------------------------------------------------------
 log("=" * 78)
 log("V2-mix  Mixture ever-crossing rate (Ville)")
 log("Pass condition: P(sup_t W_t^mix >= 20) <= 0.05 within MC error (3 SE), both panels")
-log("Note (spec section 10.2): a passing V2-mix is NOT proof by itself -- the review")
+log("Note: a passing V2-mix is NOT proof by itself --")
 log("exhibited bug classes whose true crossing rate hides inside the MC tolerance. The")
 log("structural guards (V5, V9) plus V10 carry the real weight; this check reports the")
 log("measured rate the arm exists to support. Sanity expectation (not a pass condition):")
@@ -270,7 +266,7 @@ for lam in LAMBDAS:
     v3a_pass &= ok
     log(f"    lambda={lam:.1f}: E[factor] = 1 + {lam}*(2*0.5-1) = {e_factor:.6f}  -> {'PASS' if ok else 'FAIL'}")
 
-log("(b) sample mean W_t approx 1 at SMALL t (not large t -- see note in three-day-plan.md 1.4)")
+log("(b) sample mean W_t approx 1 at SMALL t, not at large t (see the note below)")
 v3b_pass = True
 for rate_name in RATES:
     X = results[rate_name]["X"]
@@ -305,9 +301,9 @@ V3_PASS = v3a_pass and v3b_pass and v3c_pass
 log(f"V3 overall: {'PASS' if V3_PASS else 'FAIL'}")
 
 # ---------------------------------------------------------------------------
-# V3-mix -- martingale property of the mixture (added 25 Aug, sim-spec-mixture.md)
+# V3-mix -- martingale property of the mixture
 # Operates on W^mix DIRECTLY: the mixture is not a product process, so there is
-# no per-step factor to check (spec section 2, correctness point (a)).
+# no per-step factor to check.
 # ---------------------------------------------------------------------------
 log("=" * 78)
 log("V3-mix  Martingale property of the mixture (checked on W^mix directly)")
@@ -333,7 +329,7 @@ for rate_name in RATES:
 log("(c) no persistent upward drift anywhere: sample mean must not be PERSISTENTLY > 1 as")
 log("    t grows. Do NOT gate on mean approx 1 at LARGE t: right-skew makes the MC sample")
 log("    mean collapse toward 0 at large t*lambda^2 even though E[W_t] = 1 exactly -- the")
-log("    mixture inherits this from its lambda=0.4 component especially (see disclosure.md).")
+log("    mixture inherits this from its lambda=0.4 component especially.")
 log("    Persistent sample mean > 1 at growing t is the failure signature.")
 v3mix_c = True
 for rate_name in RATES:
@@ -380,7 +376,7 @@ log(f"V4 overall: {'PASS' if V4_PASS else 'FAIL'}")
 log("=" * 78)
 log("V5  Lambda predictability")
 log("Pass condition: lambda function takes only x[:i], never x[i:]")
-log("  lambda is a FIXED CONSTANT in this build (three-day-plan.md 1.1: 'a simple, explicit,")
+log("  lambda is a FIXED CONSTANT here: 'a simple, explicit,")
 log("  predictable lambda' -- a constant is trivially a function of x[:i] only, since it does")
 log("  not read x at all). Structural check: eprocess_log_wealth() computes factor_i from x_i")
 log("  and the constant lam alone; no future index is referenced anywhere in the cumsum.")
@@ -406,10 +402,10 @@ log(f"V6 overall: {'PASS' if V6_PASS else 'FAIL'}")
 # ---------------------------------------------------------------------------
 log("=" * 78)
 log("V7  Naive-arm per-look calibration + e-arm uniform boundedness")
-log("Redesigned 25 Aug after independent adversarial review: the original 'non-decreasing'")
+log("Redesigned after independent adversarial review: the original 'non-decreasing'")
 log("checks (both arms) were VACUOUS -- the ever-reject/ever-cross recordings are monotone by")
-log("construction, so those conditions could not fail on any data. Prior versions preserved in")
-log("sim/disclosure.md. The replacement below is falsifiable.")
+log("construction, so those conditions could not fail on any data. The replacement below is")
+log("falsifiable: it can be failed by data, which the version it replaced could not.")
 log("V7a (substantive): at EVERY look k, the marginal rejection rate of the exact test equals")
 log("its exact realized level within 5 MC standard errors. Validates all 104 look-tests, not")
 log("only K=1; a wrong critical value or indexing bug at any look fails this.")
@@ -446,7 +442,7 @@ for rate_name in RATES:
         bounded = max(vals) <= ALPHA + 3 * results[rate_name]["e_arm"][lam]["mc_se"]
         v7b_pass &= bounded
         log(f"  {rate_name:12s} lambda={lam:.1f}: bounded at every horizon -> {bounded}: {trace}")
-    # Mixture extends V7b as-is (spec section 4): ever-cross is monotone in horizon by
+    # Mixture extends V7b as-is: ever-cross is monotone in horizon by
     # construction; bounded by alpha at every checkpoint, same corollary status as above.
     mx = results[rate_name]["mixture"]
     vals = [v for _, v in mx["flat_trace"]]
@@ -471,7 +467,7 @@ log(f"  Re-ran stream generation (5_per_week, seed={SEED}) twice: identical -> {
 log(f"V8 overall: {'PASS' if V8_PASS else 'FAIL'}")
 
 # ---------------------------------------------------------------------------
-# V9 -- mixture: fixed weights, never a max (added 25 Aug, sim-spec-mixture.md)
+# V9 -- mixture: fixed weights, never a max
 # ---------------------------------------------------------------------------
 log("=" * 78)
 log("V9  Mixture: fixed weights, never a max (structural check + negative control)")
@@ -487,7 +483,7 @@ v9_constants = (
     and all(w == MIX_WEIGHTS[0] for w in MIX_WEIGHTS)    # uniform, as pre-registered
     and tuple(LAMBDAS) == MIX_LAMBDAS                    # grid = the verified lambda grid
 )
-# --- BEHAVIOURAL legs, added 25 Aug after adversarial review of the mixture delta ---
+# --- BEHAVIOURAL legs: the constants check above is not sufficient on its own ---
 # The constants check above is NOT sufficient and must never be relied on alone. Two
 # sabotages were demonstrated to pass the ENTIRE former suite with exit 0 while leaving
 # the constants untouched: (i) mixture_wealth() secretly returning only the lambda=0.4
@@ -537,7 +533,7 @@ v9_structural = (v9_constants and v9_matches_independent
                  and v9_not_a_max and v9_unit_expectation)
 log(f"  weights = ({', '.join(f'{w:.6f}' for w in MIX_WEIGHTS)}) over grid {MIX_LAMBDAS}, "
     f"sum = {sum(MIX_WEIGHTS):.12f} -> {'PASS' if v9_structural else 'FAIL'}")
-log("Negative control -- INVALID COMPARATOR, DO NOT SHIP: ever-cross rate of")
+log("Reference only, not a valid arm: ever-cross rate of")
 log("max(W^(0.1), W^(0.2), W^(0.4)) >= 20 on the SAME null streams. The max of")
 log("supermartingales is NOT a supermartingale; 'report whichever lambda crossed' is the")
 log("post-hoc selection this literature exists to forbid. Printed here as a demonstration")
@@ -556,7 +552,7 @@ V9_PASS = v9_structural
 log(f"V9 overall: {'PASS' if V9_PASS else 'FAIL'} (structural; the negative control is a demonstration, not a pass condition)")
 
 # ---------------------------------------------------------------------------
-# V10 -- interior-null spot check (added 25 Aug after independent review)
+# V10 -- interior-null spot check (added after independent review)
 # ---------------------------------------------------------------------------
 log("=" * 78)
 log("V10  Interior-null spot check (theta = 0.45)")
@@ -585,7 +581,7 @@ for rate_name, rate in RATES.items():
         v10_pass &= okl
         entry[f"e_lambda_{lam}"] = e45
         log(f"  {rate_name:12s} lambda={lam:.1f}: {e45:.4f} vs boundary {results[rate_name]['e_arm'][lam]['ever_cross_rate']:.4f} -> {'PASS' if okl else 'FAIL'}")
-    # V10-mix (spec section 10.1): identical pipeline, mixture arm. Coupling monotonicity
+    # V10-mix: identical pipeline, mixture arm. Coupling monotonicity
     # covers the mixture too -- a convex combination of coordinatewise-increasing crossing
     # events is still increasing -- so its theta=0.45 rate must be strictly below boundary.
     W45_mix = mixture_wealth(X45)

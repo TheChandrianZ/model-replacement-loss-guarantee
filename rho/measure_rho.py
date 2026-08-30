@@ -20,6 +20,25 @@ independent and their covariance is an unbiased estimate of the true between-ite
 """
 import pandas as pd, numpy as np, glob, os, json
 
+# --- paths are resolved relative to this file, so the suite runs from a clone ---
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+ROOT  = _os.path.dirname(_HERE) if _os.path.basename(_HERE) in ("mathcheck", "rho") else _HERE
+def _data_dir():
+    d = _os.path.join(ROOT, "rho", "data")
+    if not _os.path.isdir(d) or not _os.listdir(d):
+        raise SystemExit(
+            "Missing dataset. This script needs the MultiPL-E completions in " + d + "\n"
+            "Fetch them with:\n"
+            "  pip install huggingface_hub\n"
+            "  huggingface-cli download bigcode/MultiPL-E-completions --repo-type dataset \\\n"
+            "      --include 'humaneval.py.bigcode_15b_*00m.0.8.reworded*' \\\n"
+            "      --include 'humaneval.py.starcoder.0.8.reworded*' \\\n"
+            "      --local-dir " + d + "\n"
+            "final_check_v2.py does NOT need this: it reads the cached estimates in rho/.")
+    return d
+
+
 FILES = {
  "bc15b-200m":  "humaneval.py.bigcode_15b_200m.0.8",
  "bc15b-400m":  "humaneval.py.bigcode_15b_400m.0.8",
@@ -27,7 +46,7 @@ FILES = {
  "starcoder":   "humaneval.py.starcoder.0.8",
 }
 def load(tag):
-    f = glob.glob(f"/home/claude/rho/data/{tag}*.parquet")[0]
+    f = glob.glob(_os.path.join(_data_dir(), f"{tag}*.parquet"))[0]
     df = pd.read_parquet(f)
     ok = np.array([[1.0 if s == "OK" else 0.0 for s in row] for row in df["statuses"]], dtype=object)
     n = min(len(r) for r in df["statuses"])
@@ -94,4 +113,4 @@ num=pA*(1-pB); den=num+(1-pA)*pB; k=den>1e-9
 th=num[k]/den[k]; wt=den[k]/den[k].sum(); mu=float((wt*th).sum())
 print(f"    starcoder vs itself: E[theta] = {mu:.4f}, rho = {float((wt*(th-mu)**2).sum())/(mu*(1-mu)):.4f}")
 json.dump({"pairs":[{"inc":a,"cand":b,"gap":float(g),"E_theta":float(m),"rho":float(r)} for a,b,g,m,r in rows]},
-          open("/home/claude/rho/rho_measured.json","w"), indent=1)
+          open(_os.path.join(ROOT,"rho","rho_split_pairs.json"),"w"), indent=1)

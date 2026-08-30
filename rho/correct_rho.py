@@ -2,10 +2,29 @@
 the estimation-noise floor of this estimator at this sample size. Measure it for all four
 models, subtract, and report the corrected rho with the correction stated."""
 import pandas as pd, numpy as np, glob, json
+
+# --- paths are resolved relative to this file, so the suite runs from a clone ---
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+ROOT  = _os.path.dirname(_HERE) if _os.path.basename(_HERE) in ("mathcheck", "rho") else _HERE
+def _data_dir():
+    d = _os.path.join(ROOT, "rho", "data")
+    if not _os.path.isdir(d) or not _os.listdir(d):
+        raise SystemExit(
+            "Missing dataset. This script needs the MultiPL-E completions in " + d + "\n"
+            "Fetch them with:\n"
+            "  pip install huggingface_hub\n"
+            "  huggingface-cli download bigcode/MultiPL-E-completions --repo-type dataset \\\n"
+            "      --include 'humaneval.py.bigcode_15b_*00m.0.8.reworded*' \\\n"
+            "      --include 'humaneval.py.starcoder.0.8.reworded*' \\\n"
+            "      --local-dir " + d + "\n"
+            "final_check_v2.py does NOT need this: it reads the cached estimates in rho/.")
+    return d
+
 FILES={"bc15b-200m":"humaneval.py.bigcode_15b_200m.0.8","bc15b-400m":"humaneval.py.bigcode_15b_400m.0.8",
        "bc15b-1000m":"humaneval.py.bigcode_15b_1000m.0.8","starcoder":"humaneval.py.starcoder.0.8"}
 def load(tag):
-    df=pd.read_parquet(glob.glob(f"/home/claude/rho/data/{tag}*.parquet")[0])
+    df=pd.read_parquet(glob.glob(_os.path.join(_data_dir(), f"{tag}*.parquet"))[0])
     n=min(len(r) for r in df["statuses"])
     return np.array([[1.0 if s=="OK" else 0.0 for s in r[:n]] for r in df["statuses"]])
 M={k:load(v) for k,v in FILES.items()}
@@ -39,9 +58,7 @@ cs=[o[4] for o in out]
 print(f"\n  corrected rho: median {np.median(cs):.3f}, range {min(cs):.3f} to {max(cs):.3f}")
 best=min(out,key=lambda o:o[1])
 print(f"  closest-matched pair ({best[0]}, gap {best[1]:.3f}): rho = {best[4]:.3f}, D = {1+19*best[4]:.2f}")
-print(f"\n  the paper currently ASSUMES rho = 0.75, D = 15.25")
 print(f"  measured median rho = {np.median(cs):.3f} implies D = {1+19*np.median(cs):.2f}")
-print(f"  alpha^(1/D):  assumed {0.05**(1/15.25):.3f}   measured {0.05**(1/(1+19*np.median(cs))):.3f}")
 json.dump({"floor":floor,"median":float(np.median(cs)),"min":float(min(cs)),"max":float(max(cs)),
            "pairs":[{"pair":a,"gap":b,"E_theta":c,"rho_raw":d,"rho_corrected":e} for a,b,c,d,e in out]},
-          open("rho_measured.json","w"),indent=1)
+          open(_os.path.join(ROOT,"rho","rho_measured.json"),"w"),indent=1)
